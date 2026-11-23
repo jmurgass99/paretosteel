@@ -131,7 +131,10 @@ def test_section_bridge_sin_validar_no_importa_fastsap(monkeypatch):
     from paretosteel._common.model import Element, Material, Model, Node, SectionRef
     from paretosteel.section_bridge import apply_proposed_sections
 
-    monkeypatch.setitem(sys.modules, "fastsap", None)  # import fastsap → ImportError
+    # Sin fastsap: se bloquea el paquete Y sus submódulos ya importados. Con solo "fastsap" a None, un
+    # `fastsap.section_catalog` que otro test dejó en caché se resolvía sin mirar al padre (dependía del orden).
+    for nombre in [m for m in sys.modules if m == "fastsap" or m.startswith("fastsap.")] + ["fastsap", "fastsap.section_catalog"]:
+        monkeypatch.setitem(sys.modules, nombre, None)  # import → ImportError
     model = Model(
         nodes=(Node("N1", 0.0, 0.0, 0.0), Node("N2", 0.0, 0.0, 3.0)),
         elements=(Element("C1", "N1", "N2", section=SectionRef("IPE200", "I"), material="S355"),),
